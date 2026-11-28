@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F3EBDD" />
+<meta name="description" content="荣誉资料库 · 把奖项、证书与证明文件收进同一本档案册。本地运行，数据只留在本机浏览器。" />
+<title>荣誉资料库 · 馆藏档案</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%231C3A30'/%3E%3Ccircle cx='24' cy='24' r='15' fill='none' stroke='%23C69A55' stroke-width='1.4'/%3E%3Cpath d='M24 12.5 26.8 19.5 34.4 20.1 28.7 25 30.4 32.3 24 28.4 17.6 32.3 19.3 25 13.6 20.1 21.2 19.5Z' fill='%23C69A55'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Noto+Serif+SC:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<a class="skip-link" href="#library">跳到馆藏列表</a>
+
+<!-- ============ 顶部：档案馆刊头 ============ -->
+<header class="masthead" id="masthead">
+  <div class="masthead__rule"></div>
+  <div class="masthead__inner">
+    <div class="masthead__brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4">
+          <circle cx="24" cy="24" r="21" opacity=".55"/>
+          <circle cx="24" cy="24" r="16"/>
+          <path d="M24 10.5 27.2 18.6 35.8 19.3 29.3 24.9 31.2 33.2 24 28.7 16.8 33.2 18.7 24.9 12.2 19.3 20.8 18.6Z" fill="currentColor" stroke="none" opacity=".85"/>
+        </svg>
+      </span>
+      <span class="brand__text">
+        <b class="brand__cn">荣誉资料库</b>
+        <span class="brand__en">Hall of Honours · 个人档案</span>
+      </span>
+    </div>
+
+    <div class="masthead__meta">
+      <p class="meta__line"><span class="local-dot" aria-hidden="true"></span>本地模式 · 数据仅存于本机浏览器</p>
+      <p class="meta__line meta__line--mono" id="todayStamp">加载中…</p>
+    </div>
+
+    <nav class="masthead__nav" aria-label="主导航">
+      <button class="navbtn" type="button" data-nav="library">馆藏</button>
+      <button class="navbtn" type="button" data-nav="archive">档案柜</button>
+      <button class="navbtn" type="button" data-nav="stats">统计</button>
+      <button class="btn btn--copper navbtn--add" type="button" data-action="new-honor">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        新收录
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="shell" id="library">
+
+  <!-- ============ 纪念锚点：展厅 ============ -->
+  <section class="exhibit" aria-labelledby="exhibitTitle">
+    <div class="exhibit__plate">
+      <div class="exhibit__frames">
+        <div class="plaque">
+          <p class="plaque__kicker">本期开箱 · Current Display</p>
+          <h1 class="plaque__title" id="exhibitTitle">—</h1>
+          <p class="plaque__meta" id="exhibitMeta">—</p>
+          <p class="plaque__desc" id="exhibitDesc"></p>
+          <div class="plaque__foot">
+            <button class="btn btn--ghost btn--sm" type="button" data-action="open-exhibit">翻阅详情</button>
+            <span class="plaque__no" id="exhibitNo">No. 000</span>
+          </div>
+        </div>
+      </div>
+      <div class="exhibit__seal" aria-hidden="true">
+        <svg viewBox="0 0 200 200" class="seal">
+          <defs>
+            <path id="sealArc" d="M100,100 m-72,0 a72,72 0 1,1 144,0 a72,72 0 1,1 -144,0"/>
+          </defs>
+          <circle cx="100" cy="100" r="86" class="seal__ring"/>
+          <circle cx="100" cy="100" r="62" class="seal__ring seal__ring--inner"/>
+          <text class="seal__text">
+            <textPath href="#sealArc" startOffset="6%">HALL OF HONOURS · 荣誉资料库 · 馆藏认证 · ARCHIVE SEAL ·</textPath>
+          </text>
+          <g class="seal__star" transform="translate(100,100)">
+            <path d="M0,-30 7.6,-12.4 26.8,-10 12,-2 17,17.6 0,7.6 -17,17.6 -12,-2 -26.8,-10 -7.6,-12.4Z"/>
+          </g>
+          <text x="100" y="132" text-anchor="middle" class="seal__est">EST. 2026</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 台账：统计摘要 ============ -->
+  <section class="ledger" aria-label="统计摘要">
+    <div class="ledger__head">
+      <h2 class="section__title">台账</h2>
+      <p class="section__note">全部记录、附件与年份跨度</p>
+    </div>
+    <div class="ledger__grid" id="statsGrid">
+      <div class="stat">
+        <span class="stat__label">收录总数</span>
+        <span class="stat__value"><em id="statTotal">0</em><i>件</i></span>
+        <span class="stat__hint" id="statTotalHint">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">归档附件</span>
+        <span class="stat__value"><em id="statFiles">0</em><i>份</i></span>
+        <span class="stat__hint" id="statFilesHint">—</span>
+      </div>
+      <div class="stat">
+        <span class="stat__label">覆盖类别</span>
+        <span class="stat__value"><em id="statCats">0</em><i>类</i></span>
+        <span class="stat__hint" id="statCatsHint">—</span>
+      </div>
+      <div class="stat stat--wide">
+        <span class="stat__label">年份分布</span>
+        <div class="sparkline" id="statSpark" aria-label="各年度收录数量"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 工具条：搜索 / 筛选 / 排序 ============ -->
+  <section class="tools" aria-label="检索与筛选">
+    <div class="tools__search">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+      <input type="search" id="searchInput" placeholder="检索名称、颁发单位、简介或标签…" autocomplete="off" aria-label="搜索荣誉" />
+      <kbd class="tools__kbd">/</kbd>
+    </div>
+
+    <div class="tools__row">
+      <label class="field field--inline">
+        <span class="field__label">年度</span>
+        <div class="selectwrap">
+          <select id="yearFilter" aria-label="按年度筛选">
+            <option value="all">全部年度</option>
+          </select>
+        </div>
+      </label>
+
+      <label class="field field--inline">
+        <span class="field__label">排序</span>
+        <div class="selectwrap">
+          <select id="sortSelect" aria-label="排序方式">
+            <option value="date-desc">时间 · 新在前</option>
+            <option value="date-asc">时间 · 旧在前</option>
+            <option value="name-asc">名称 · A→Z</option>
+            <option value="level-desc">级别 · 高在前</option>
+            <option value="files-desc">附件 · 多在前</option>
+          </select>
+        </div>
+      </label>
+
+      <button class="btn btn--ghost btn--sm tools__reset" type="button" data-action="reset-filters">重置</button>
+    </div>
+
+    <div class="chips" id="categoryChips" role="group" aria-label="按类别筛选"></div>
+    <p class="resultline" id="resultLine" aria-live="polite">—</p>
+  </section>
+
+  <!-- ============ 馆藏列表 ============ -->
+  <section class="collection" aria-label="荣誉列表">
+    <div class="collection__top">
+      <h2 class="section__title">馆藏目录</h2>
+      <div class="viewtoggle" role="group" aria-label="视图切换">
+        <button type="button" class="viewtoggle__btn is-active" data-view="grid" aria-pressed="true" title="档案卡视图">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        </button>
+        <button type="button" class="viewtoggle__btn" data-view="list" aria-pressed="false" title="台账清单视图">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="cards" id="cardsHost" data-view="grid"></div>
+
+    <!-- 空状态 -->
+    <div class="empty" id="emptyState" hidden>
+      <div class="empty__art" aria-hidden="true">
+        <svg viewBox="0 0 120 120" width="120" height="120" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M18 40h34l8 12h42v44a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6Z"/>
+          <path d="M18 40V26a6 6 0 0 1 6-6h24l8 12" opacity=".6"/>
+          <path d="M60 74v-14M53 67h14" opacity=".8"/>
+        </svg>
+      </div>
+      <h3 class="empty__title" id="emptyTitle">档案柜还是空的</h3>
+      <p class="empty__text" id="emptyText">收录第一件荣誉，把奖项名称、时间、颁发单位与证明材料一起存进来。所有内容只保存在本机浏览器。</p>
+      <div class="empty__actions">
+        <button class="btn btn--copper" type="button" data-action="new-honor">收录第一件</button>
+        <button class="btn btn--ghost" type="button" data-action="load-samples">载入示例数据</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="colophon">
+    <p><b>荣誉资料库</b> · 零依赖单页应用 · 数据保存在浏览器 <code>localStorage</code>，不上传服务器。</p>
+    <p class="colophon__mono">「档案柜 → 导出 JSON」仅备份信息，不含附件原文件；换设备前请另行下载原件保存。</p>
+  </footer>
+</main>
+
+<!-- ============ 移动端底部操作栏 ============ -->
+<nav class="dockbar" aria-label="移动端快捷操作">
+  <button type="button" class="dockbar__btn is-active" data-nav="library">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4z"/><path d="M4 9h16"/></svg>
+    <span>馆藏</span>
+  </button>
+  <button type="button" class="dockbar__btn" data-nav="stats">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19V9M12 19V5M19 19v-6"/></svg>
+    <span>统计</span>
+  </button>
+  <button type="button" class="dockbar__add" data-action="new-honor" aria-label="新增荣誉">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button type="button" class="dockbar__btn" data-nav="archive">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18v4H3z"/><path d="M5 10v9h14v-9"/><path d="M10 14h4"/></svg>
+    <span>档案柜</span>
+  </button>
+  <button type="button" class="dockbar__btn" data-action="focus-search">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+    <span>检索</span>
+  </button>
+</nav>
+
+<!-- ============ 详情抽屉 ============ -->
+<div class="drawer" id="detailDrawer" hidden>
+  <div class="drawer__scrim" data-action="close-detail"></div>
+  <article class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <button class="drawer__close" type="button" data-action="close-detail" aria-label="关闭详情">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="drawer__body" id="detailBody"></div>
+  </article>
+</div>
+
+<!-- ============ 新增 / 编辑表单 ============ -->
+<div class="modal" id="editModal" hidden>
+  <div class="modal__scrim" data-action="close-editor"></div>
+  <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <header class="modal__head">
+      <h2 id="editorTitle">收录新荣誉</h2>
+      <button class="modal__close" type="button" data-action="close-editor" aria-label="关闭表单">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <form class="form" id="honorForm" novalidate>
+      <input type="hidden" name="id" />
+      <div class="form__grid">
+        <label class="field field--full">
+          <span class="field__label">荣誉名称 <b class="req">*</b></span>
+          <input type="text" name="name" required maxlength="80" placeholder="例：全国职业院校技能大赛 一等奖" />
+          <span class="field__err" data-err="name"></span>
+        </label>
+
+        <label class="field">
+          <span class="field__label">获得时间 <b class="req">*</b></span>
+          <input type="date" name="date" required />
+          <span class="field__err" data-err="date"></span>
+        </label>
+
+        <label class="field">
+          <span class="field__label">类别</span>
+          <select name="category" id="formCategory"></select>
+        </label>
+
+        <label class="field">
+          <span class="field__label">颁发单位</span>
+          <input type="text" name="issuer" maxlength="60" placeholder="例：教育部职业教育与成人教育司" />
+        </label>
+
+        <label class="field">
+          <span class="field__label">级别</span>
+          <select name="level">
+            <option value="national">国家级</option>
+            <option value="provincial">省部级</option>
+            <option value="municipal">市级</option>
+            <option value="institution">校级 / 单位</option>
+            <option value="other" selected>其他</option>
+          </select>
+        </label>
+
+        <label class="field field--full">
+          <span class="field__label">简介</span>
+          <textarea name="summary" rows="3" maxlength="300" placeholder="一句话说明这份荣誉的分量：赛项、评审、排名或它对你意味着什么。"></textarea>
+          <span class="field__count"><i id="summaryCount">0</i>/300</span>
+        </label>
+
+        <label class="field field--full">
+          <span class="field__label">标签 <small>（用逗号或空格分隔）</small></span>
+          <input type="text" name="tags" maxlength="80" placeholder="例：技能竞赛, 团队, 2024" />
+        </label>
+      </div>
+
+      <fieldset class="files">
+        <legend>
+          证明材料
+          <small>图片 / PDF / Word · 支持多选，原文件存本机</small>
+        </legend>
+        <input type="file" id="filePicker" class="visually-hidden" multiple
+               accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,image/*,application/pdf" />
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入附件">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span class="dropzone__main">点击选择文件，或拖拽到这里</span>
+          <span class="dropzone__hint">原始文件保存在本机浏览器的 IndexedDB，刷新或重开后仍可预览 / 下载；单文件上限 25 MB</span>
+        </div>
+        <ul class="filelist" id="fileList"></ul>
+      </fieldset>
+
+      <footer class="form__foot">
+        <button class="btn btn--ghost" type="button" data-action="close-editor">取消</button>
+        <button class="btn btn--copper" type="submit" id="submitBtn">收录入册</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- ============ 档案柜弹层（导入导出 / 示例数据） ============ -->
+<div class="modal" id="archiveModal" hidden>
+  <div class="modal__scrim" data-action="close-archive"></div>
+  <div class="modal__panel modal__panel--narrow" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+    <header class="modal__head">
+      <h2 id="archiveTitle">档案柜</h2>
+      <button class="modal__close" type="button" data-action="close-archive" aria-label="关闭档案柜">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="archive">
+      <p class="archive__note">荣誉信息存在 <code>localStorage</code>，原始附件存在浏览器 <code>IndexedDB</code>。JSON 仅为信息备份，不包含附件原文件；附件原文请通过详情里的「下载」按钮另存。导入后会核实本机原件，缺失时显示「无原文件」。</p>
+      <p class="archive__usage" id="archiveUsage">附件存储：统计中…</p>
+      <div class="archive__actions">
+        <button class="btn btn--copper" type="button" data-action="export-json">导出 JSON 备份</button>
+        <button class="btn btn--ghost" type="button" data-action="import-json">导入 JSON</button>
+        <button class="btn btn--ghost" type="button" data-action="retry-import" hidden>重试上次导入</button>
+        <input type="file" id="importPicker" class="visually-hidden" accept="application/json,.json" />
+      </div>
+      <hr class="archive__hr" />
+      <div class="archive__actions">
+        <button class="btn btn--ghost" type="button" data-action="load-samples">载入示例数据</button>
+        <button class="btn btn--danger" type="button" data-action="clear-all">清空全部记录</button>
+      </div>
+      <p class="archive__warn">清空与覆盖操作不可撤销，建议先导出备份。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 轻提示 ============ -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="file-store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

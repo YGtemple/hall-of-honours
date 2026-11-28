@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>失败保护自检 · 荣誉资料库</title>
+<style>
+body{margin:0;padding:24px;background:#F3EBDD;color:#22302B;font:14px/1.7 Georgia,"Songti SC",serif}h1{font-size:21px;color:#1C3A30;margin:0 0 8px}p{max-width:950px}ol{list-style:none;padding:0;max-width:1000px}li{padding:7px 12px;border-bottom:1px dashed #d8c9ae}.pass b{color:#3E6B55}.fail{background:#8e3b2c10}.fail b{color:#8E3B2C}b{margin-right:12px}small{color:#6b736a}iframe{width:100%;height:500px;border:1px solid #d8c9ae;border-radius:10px}#summary{padding:12px 0;font-family:monospace}
+</style>
+</head>
+<body>
+<h1>荣誉资料库 · 失败保护自检</h1>
+<p>仅在独立测试端口与隔离浏览器配置中运行：本页会替换该来源的测试数据。通过真实表单及确定性的存储故障注入，检查失败不误报成功、草稿可重试、原附件保护与备份恢复。</p>
+<ol id="results"></ol><div id="summary">运行中…</div>
+<iframe id="frame" title="失败保护被测应用"></iframe>
+<script>
+(async function () {
+  'use strict';
+  const KEY = 'hall-of-honours.v1', META = 'hall-of-honours.meta.v1';
+  const results = [], errors = [], frame = document.querySelector('#frame');
+  let w, d, H, F;
+  function record(name, ok, detail) {
+    results.push({ name, ok: !!ok, detail: detail || '' });
+    const li = document.createElement('li'); li.className = ok ? 'pass' : 'fail';
+    const b = document.createElement('b'); b.textContent = ok ? 'PASS' : 'FAIL';
+    const text = document.createElement('span'); text.textContent = name + (detail ? ' — ' + detail : '');
+    li.append(b, text); document.querySelector('#results').append(li);
+  }
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  async function waitFor(fn, label, limit) {
+    const end = Date.now() + (limit || 7000);
+    while (Date.now() < end) { if (await fn()) return; await new Promise(r => setTimeout(r, 30)); }
+    throw new Error('等待超时：' + label);
+  }
+  async function load(injectedHTML) {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('加载应用超时')), 10000);
+      frame.onload = () => { clearTimeout(timer); resolve(); };
+      if (injectedHTML) frame.srcdoc = injectedHTML;
+      else { frame.removeAttribute('srcdoc'); frame.src = 'index.html?demo=1&t=' + Date.now(); }
+    });
+    w = frame.contentWindow; d = frame.contentDocument; H = w.HallOfHonours; F = w.HHFileStore;
+    if (!H) throw new Error('应用初始化失败');
+    w.confirm = () => true;
+    w.addEventListener('error', e => errors.push(e.message));
+    w.addEventListener('unhandledrejection', e => errors.push(String(e.reason)));
+    await H.waitForVerification();
+    await F.open();
+  }
+  function click(action) { const n = d.querySelector('[data-action="' + action + '"]'); if (!n) throw new Error('按钮不存在：' + action); n.click(); }
+  function openNew(name, files) {
+    click('new-honor'); const f = d.querySelector('#honorForm');
+    f.elements.name.value = name; f.elements.date.value = '2026-01-02';
+    if (files && files.length) selectFiles(files);
+    return f;
+  }
+  function selectFiles(files) {
+    const transfer = new w.DataTransfer(); files.forEach(file => transfer.items.add(file));
+    const picker = d.querySelector('#filePicker'); picker.files = transfer.files;
+    picker.dispatchEvent(new w.Event('change', { bubbles: true }));
+  }
+  function file(name, size, type) { return new w.File([new Uint8Array(size || 16)], name, { type: type || 'application/pdf' }); }
+  async function submit() {
+    const form = d.querySelector('#honorForm');
+    form.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    return H.waitForSubmit();
+  }
+  function failKey(key) {
+    const original = w.Storage.prototype.setItem;
+    w.Storage.prototype.setItem = function (k, value) {
+      if (k === key) throw new w.DOMException('测试注入配额不足', 'QuotaExceededError');
+      return original.call(this, k, value);
+    };
+    return () => { w.Storage.prototype.setItem = original; };
+  }
+  function backup(items) { return new w.File([JSON.stringify({ app: 'hall-of-honours', version: 1, blobsIncluded: false, items })], '测试信息备份.json', { type: 'application/json' }); }
+  function item(id, name, files) { return { id, name, date: '2026-01-02', category: 'honor', level: 'other', files: files || [] }; }
+  function meta(id, size) { return { id, name: id + '.pdf', type: 'application/pdf', size: size == null ? 16 : size, stored: true }; }
+  function edit(id) {
+    const card = Array.from(d.querySelectorAll('.card')).find(n => n.dataset.id === id);
+    if (!card) throw new Error('编辑目标不存在：' + id);
+    card.click(); click('edit-detail'); return d.querySelector('#honorForm');
+  }
+  try {
+    localStorage.removeItem(KEY); localStorage.removeItem(META);
+    await load();
+    record('隔离测试页加载成功', H.items.length === 8 && H.fileStoreOK);
+
+    // 主数据失败：原记录、表单和原始 File 均可恢复。
+    const rawBefore = localStorage.getItem(KEY), countBefore = H.items.length;
+    openNew('主数据失败后重试', [file('主数据失败证书.pdf')]);
+    let restore = failKey(KEY); const failedId = await submit(); restore();
+    record('主键写入失败不提交记录、不显示成功', !failedId && H.items.length === countBefore && localStorage.getItem(KEY) === rawBefore && !/已收录|已保存修改/.test(d.querySelector('#toast').textContent));
+    record('主键失败保留表单、原 File 与可用按钮', !d.querySelector('#editModal').hidden && H.pendingCount === 1 && d.querySelector('#honorForm').elements.name.value === '主数据失败后重试' && !d.querySelector('#submitBtn').disabled);
+    const retryId = await submit();
+    const retried = H.items.find(it => it.id === retryId);
+    record('主键失败后原表单可直接重试成功', !!retried && retried.files[0].stored === true && await F.has(retried.files[0].id) && H.pendingCount === 0);
+
+    // 辅助键失败不能推翻已成功的主数据。
+    openNew('辅助键失败仍成功'); restore = failKey(META);
+    const auxId = await submit(); restore();
+    record('辅助统计键失败仍确认主数据成功', !!auxId && JSON.parse(localStorage.getItem(KEY)).some(it => it.id === auxId) && d.querySelector('#editModal').hidden);
+
+    // 确定性拒绝与部分写入：逐项核验，不靠总体返回值猜测成功。
+    const originalPutMany = F.putMany, originalHas = F.has;
+    openNew('附件全部失败', [file('全部失败.pdf')]);
+    const rawAllFail = localStorage.getItem(KEY);
+    F.putMany = () => Promise.reject(new Error('测试注入附件写失败'));
+    const allFail = await submit();
+    record('附件写入拒绝不提交主数据且保留草稿', !allFail && localStorage.getItem(KEY) === rawAllFail && H.pendingCount === 1 && !d.querySelector('#editModal').hidden && !d.querySelector('#submitBtn').disabled);
+    F.putMany = originalPutMany;
+    const recoveredId = await submit();
+    record('附件写失败后可原位重试', !!recoveredId && await F.has(H.items.find(it => it.id === recoveredId).files[0].id));
+    openNew('部分附件失败', [file('部分成功一.pdf'), file('部分成功二.pdf')]);
+    const rawPartial = localStorage.getItem(KEY);
+    F.putMany = records => originalPutMany([records[0]]).then(() => { throw new Error('测试注入仅第一份写入'); });
+    const partialId = await submit();
+    record('部分写入不虚报整批成功、不丢任何原 File', !partialId && localStorage.getItem(KEY) === rawPartial && H.pendingCount === 2 && !d.querySelector('#editModal').hidden);
+    F.putMany = originalPutMany;
+    const partialRetry = await submit(), partialRecord = H.items.find(it => it.id === partialRetry);
+    record('部分写入重试后逐份原件均可读', !!partialRecord && partialRecord.files.length === 2 && (await Promise.all(partialRecord.files.map(f => F.has(f.id)))).every(Boolean));
+
+    // 旧原件只在元数据成功提交之后删除。
+    const oldFileId = retried.files[0].id;
+    edit(retryId); click('remove-file');
+    const beforeEdit = localStorage.getItem(KEY); restore = failKey(KEY); await submit(); restore();
+    record('编辑移除附件但主键失败时保留旧元数据与原件', localStorage.getItem(KEY) === beforeEdit && H.items.find(it => it.id === retryId).files.length === 1 && await F.has(oldFileId));
+    await submit();
+    record('编辑成功后才清理已解除关联的原件', H.items.find(it => it.id === retryId).files.length === 0 && !(await F.has(oldFileId)));
+    const protectedRecord = H.items.find(it => it.id === recoveredId), protectedFileId = protectedRecord.files[0].id;
+    const beforeDelete = localStorage.getItem(KEY); restore = failKey(KEY); H.remove(recoveredId); restore();
+    record('删除主键失败不删除记录与原件', localStorage.getItem(KEY) === beforeDelete && H.items.some(it => it.id === recoveredId) && await F.has(protectedFileId));
+    restore = failKey(KEY); click('clear-all'); restore();
+    record('清空主键失败不清理任何现有原件', localStorage.getItem(KEY) === beforeDelete && await F.has(protectedFileId));
+
+    // 选择和取消不得留下原 File 引用；边界拒绝发生在写入前。
+    openNew('取消草稿', [file('取消草稿.pdf')]); click('close-editor');
+    record('取消编辑释放待保存的 File 引用', H.pendingCount === 0 && d.querySelector('#editModal').hidden);
+    openNew('容量边界');
+    const unit = 1024 * 1024, large = new w.Blob([new Uint8Array(25 * unit)]);
+    const limitFiles = [0, 1, 2, 3].map(n => new w.File([large], '边界' + n + '.pdf', { type: 'application/pdf' }));
+    limitFiles.push(new w.File([large.slice(0, 20 * unit)], '边界20.pdf', { type: 'application/pdf' }));
+    limitFiles.push(file('总量超一字节.pdf', 1));
+    selectFiles(limitFiles);
+    record('120MB 总量边界可选、再多一字节被拦截', H.pendingCount === 5 && d.querySelectorAll('#fileList .attach').length === 5 && /总量上限/.test(d.querySelector('#toast').textContent));
+    click('close-editor'); openNew('单文件边界');
+    selectFiles([new w.File([large, new Uint8Array(1)], '超过25MB.pdf', { type: 'application/pdf' })]);
+    record('超过25MB 单文件在选择时拒绝', H.pendingCount === 0 && /单文件/.test(d.querySelector('#toast').textContent));
+    click('close-editor');
+
+    // 导出必须明确为仅信息，不能把 stored:true 伪装成随包有原件。
+    const realCreate = w.URL.createObjectURL, realRevoke = w.URL.revokeObjectURL, realClick = w.HTMLAnchorElement.prototype.click;
+    let exportedBlob, exportedName;
+    w.URL.createObjectURL = blob => { exportedBlob = blob; return 'blob:failuretest-export'; };
+    w.URL.revokeObjectURL = () => {};
+    w.HTMLAnchorElement.prototype.click = function () { exportedName = this.download; };
+    click('export-json');
+    const exported = JSON.parse(await exportedBlob.text());
+    w.URL.createObjectURL = realCreate; w.URL.revokeObjectURL = realRevoke; w.HTMLAnchorElement.prototype.click = realClick;
+    record('信息备份明确不含原件且清除 stored:true 标记', exported.blobsIncluded === false && exported.items.every(it => it.files.every(f => f.stored === false)) && /不含原文件/.test(exportedName) && /不包含附件原文件/.test(d.querySelector('#toast').textContent));
+
+    // has 的 reject 与 false 必须保留区别。
+    const importItems = [item('import-existing', '导入核验重试', [meta(protectedFileId), meta('truly-missing')])];
+    const importFile = backup(importItems), rawImportBefore = localStorage.getItem(KEY);
+    F.has = () => Promise.reject(new Error('测试注入原件核验暂时失败'));
+    const hasRejected = await H.importBackup(importFile);
+    record('导入 has 拒绝时保留现有主数据与原件标记', !hasRejected.ok && localStorage.getItem(KEY) === rawImportBefore && H.items.find(it => it.id === recoveredId).files[0].stored === true);
+    record('导入核验暂时失败保留备份并提供重试入口', H.retainedImport && !d.querySelector('[data-action="retry-import"]').hidden && /可重试/.test(d.querySelector('#toast').textContent));
+    F.has = originalHas;
+    const importRetry = await H.retryImport();
+    const imported = H.items[0];
+    record('核验重试只把确实不存在的原件标为缺失', importRetry.ok && imported.files[0].stored === true && imported.files[1].stored === false && !H.retainedImport);
+    d.querySelector('.card').click();
+    record('缺失原件显示明确说明且没有预览下载按钮', /原文件未随备份导入或已不存在/.test(d.querySelector('#detailBody').textContent) && !d.querySelector('[data-file="truly-missing"]'));
+    click('close-detail');
+
+    // 无效输入应整批拒绝，不删除或部分导入原数据。
+    const validRaw = localStorage.getItem(KEY);
+    const badInputs = [item('bad-date', '无效日期', []), item('bad-size', '无效附件大小', [meta('negative', -1)]), item('too-large', '过大附件', [meta('large', 26 * unit)]), item('too-total', '总量过大', Array.from({ length: 6 }, (_, i) => meta('total-' + i, 25 * unit)))];
+    badInputs[0].date = '2026-02-30';
+    let invalidRejected = true;
+    for (const bad of badInputs) { const result = await H.importBackup(backup([bad])); invalidRejected = invalidRejected && !result.ok && localStorage.getItem(KEY) === validRaw; }
+    record('无效日期、负数大小、单文件与总量超限均拒绝整批导入', invalidRejected, '4 组无效备份');
+
+    // 不可信字段：ID 去重并安全化，原型键和时间戳不能击穿渲染。
+    const attack = 'x\" onclick=\"window.__attack=1';
+    const evil = item(attack, '<img src=x onerror="window.__attack=1">', [meta(attack), meta(attack)]);
+    evil.level = '__proto__'; evil.createdAt = 42; evil.updatedAt = { bad: true };
+    evil.files[0].kind = '\" onclick=\"window.__attack=1';
+    const attackResult = await H.importBackup(backup([evil, Object.assign({}, evil)]));
+    const ids = H.items.map(it => it.id), fileIds = H.items.flatMap(it => it.files.map(f => f.id));
+    record('导入恶意与重复 ID 后仍安全且各自唯一', attackResult.ok && new Set(ids).size === ids.length && new Set(fileIds).size === fileIds.length && ids.concat(fileIds).every(id => /^[A-Za-z0-9_-]+$/.test(id)) && !d.querySelector('#cardsHost img') && !w.__attack);
+    d.querySelector('.card').click();
+    record('原型级别与非字符串时间戳被规范化且详情可渲染', H.items[0].level === 'other' && typeof H.items[0].createdAt === 'string' && /<img/.test(d.querySelector('#detailTitle').textContent) && !w.__attack);
+    click('close-detail');
+
+    // 真实 localStorage 变化配合 storage 事件，保护旧编辑草稿。
+    const sameId = H.items[0].id;
+    edit(sameId); d.querySelector('#honorForm').elements.summary.value = '旧草稿';
+    const changed = H.items.map(it => it.id === sameId ? Object.assign({}, it, { summary: '另一标签页的新内容' }) : it);
+    const oldRaw = localStorage.getItem(KEY), newRaw = JSON.stringify(changed);
+    localStorage.setItem(KEY, newRaw);
+    w.dispatchEvent(new w.StorageEvent('storage', { key: KEY, oldValue: oldRaw, newValue: newRaw, storageArea: w.localStorage }));
+    const conflict = await submit();
+    record('跨标签同条编辑冲突不覆盖新内容并保留旧草稿', !conflict && localStorage.getItem(KEY) === newRaw && H.items[0].summary === '另一标签页的新内容' && !d.querySelector('#editModal').hidden && d.querySelector('#honorForm').elements.summary.value === '旧草稿');
+    click('close-editor');
+
+    // 启动 has reject：既不覆盖 localStorage，也不把 stored:true 降成 false。
+    const startup = [item('startup-record', '启动核验暂时失败', [meta(protectedFileId)])];
+    const startupRaw = JSON.stringify(startup); localStorage.setItem(KEY, startupRaw);
+    const source = await (await fetch('index.html')).text();
+    const injected = source.replace('<head>', '<head><base href="' + location.href.replace(/[^/]*$/, '') + '">').replace('<script src="app.js"><' + '/script>', '<script>window.HHFileStore.has=function(){return Promise.reject(new Error("测试注入启动核验暂时失败"));};<' + '/script><script src="app.js"><' + '/script>');
+    await load(injected);
+    record('启动核验读错误保留已存原件标记和原始主数据', localStorage.getItem(KEY) === startupRaw && H.items[0].files[0].stored === true && /核验暂时失败/.test(d.querySelector('#toast').textContent));
+
+    // 坏 raw 的非破坏启动与有效备份恢复。
+    const corruptRaw = '{"broken":'; localStorage.setItem(KEY, corruptRaw);
+    await load();
+    const rejectedAdd = H.add(item('must-not-save', '不得覆盖损坏数据'));
+    record('损坏 raw 不被示例或新建覆盖，并显示持续恢复说明', localStorage.getItem(KEY) === corruptRaw && H.items.length === 0 && rejectedAdd === null && /需要恢复/.test(d.querySelector('#emptyTitle').textContent) && /原始内容已保留/.test(d.querySelector('#emptyText').textContent));
+    const restored = await H.importBackup(backup([item('restored', '有效备份恢复')]));
+    record('损坏 raw 可通过有效备份明确恢复', restored.ok && H.items[0].id === 'restored' && JSON.parse(localStorage.getItem(KEY))[0].name === '有效备份恢复');
+    const invalidArray = JSON.stringify([item('valid-part', '不应部分载入'), { name: '' }]);
+    localStorage.setItem(KEY, invalidArray); await load();
+    record('包含坏记录的数组整份保留，不静默丢弃坏条目后覆盖', localStorage.getItem(KEY) === invalidArray && H.items.length === 0 && /需要恢复/.test(d.querySelector('#emptyTitle').textContent));
+    record('异常路径无未捕获 error 或 unhandledrejection', errors.length === 0, errors.length + ' 条');
+  } catch (err) {
+    record('测试脚本完整执行', false, err.stack || err.message);
+  }
+  await tick();
+  const pass = results.filter(r => r.ok).length;
+  window.__RESULT__ = { pass, total: results.length, ok: pass === results.length, results, uncaught: errors.length };
+  document.querySelector('#summary').textContent = pass + '/' + results.length + ' 通过；未捕获异常 ' + errors.length + ' 条';
+  console.log('[FAILURETEST]', JSON.stringify(window.__RESULT__));
+})();
+</script>
+</body>
+</html>
